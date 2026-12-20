@@ -95,12 +95,12 @@ def fixedPoint(g, f, x0, tol = 1e-9, max_iter = 200):
 				"root": x_cur,
 				"iterations": i,
 				"final_step": final_step,
-				"residual": None,
+				"residual": abs(f(x_cur)),
 				"status": "diverged"
 			}
 		final_step = abs(x_cur - x_prev)
 		
-		if(abs(x_cur - x_prev) < tol):
+		if abs(x_cur - x_prev) < tol or f(x_cur) == 0:
 			return {
 				"root": x_cur,
 				"iterations": i,
@@ -282,7 +282,6 @@ def newton(f, df, x, tol=1e-9, max_iter=200):
 
 
 def muller(f, p0, p1, p2, tol=1e-9, max_iter=200):
-    """f must accept complex numbers (use cmath inside)."""
     x0, x1, x2 = complex(p0), complex(p1), complex(p2)
     n, step = 0, None
     try:

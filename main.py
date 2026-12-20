@@ -167,9 +167,10 @@ def save_results():
         writer.writeheader()
 
         for result in results:
-            writer.writerow(result)
+            writer.writerow({k: ("-" if v is None else v) for k, v in result.items()})
 
     print("Results successfully saved to results.csv")
 
 
-save_results()
+if __name__ == "__main__":
+    save_results()
