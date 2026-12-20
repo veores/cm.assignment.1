@@ -217,3 +217,98 @@ def falsePosition(f, a, b, tol=1e-9, max_iter=200):
         "residual": abs(fx),
         "status": "max_iter"
     }
+
+
+# ===================== Secant, Newton-Raphson, Muller =====================
+import cmath
+
+
+def _res(x, n, step, f, status):
+    try:
+        residual = abs(f(x))
+    except Exception:
+        residual = None
+    return {"root": x, "iterations": n, "final_step": step,
+            "residual": residual, "status": status}
+
+
+def _bad(x):
+    return (not cmath.isfinite(x)) or abs(x) > 1e12
+
+
+def secant(f, x_prev, x, tol=1e-9, max_iter=200):
+    n, step = 0, None
+    try:
+        while n < max_iter:
+            fp, fc = f(x_prev), f(x)
+            if fc == 0:
+                return _res(x, n, step, f, "converged")
+            if fc == fp:  # division by zero
+                return _res(x, n, step, f, "failed")
+            x_new = x - fc * (x - x_prev) / (fc - fp)
+            n += 1
+            step = abs(x_new - x)
+            x_prev, x = x, x_new
+            if _bad(x):
+                return _res(x, n, step, f, "diverged")
+            if f(x) == 0 or step < tol:
+                return _res(x, n, step, f, "converged")
+    except (OverflowError, ValueError):
+        return _res(x, n, step, f, "diverged")
+    return _res(x, n, step, f, "max_iter")
+
+
+def newton(f, df, x, tol=1e-9, max_iter=200):
+    n, step = 0, None
+    try:
+        while n < max_iter:
+            fx = f(x)
+            if fx == 0:
+                return _res(x, n, step, f, "converged")
+            dfx = df(x)
+            if dfx == 0:  # division by zero
+                return _res(x, n, step, f, "failed")
+            x_new = x - fx / dfx
+            n += 1
+            step = abs(x_new - x)
+            x = x_new
+            if _bad(x):
+                return _res(x, n, step, f, "diverged")
+            if f(x) == 0 or step < tol:
+                return _res(x, n, step, f, "converged")
+    except (OverflowError, ValueError):
+        return _res(x, n, step, f, "diverged")
+    return _res(x, n, step, f, "max_iter")
+
+
+def muller(f, p0, p1, p2, tol=1e-9, max_iter=200):
+    """f must accept complex numbers (use cmath inside)."""
+    x0, x1, x2 = complex(p0), complex(p1), complex(p2)
+    n, step = 0, None
+    try:
+        while n < max_iter:
+            f0, f1, f2 = f(x0), f(x1), f(x2)
+            if f2 == 0:
+                return _res(x2, n, step, f, "converged")
+            h1, h2 = x1 - x0, x2 - x1
+            if h1 == 0 or h2 == 0 or h1 + h2 == 0:
+                return _res(x2, n, step, f, "failed")
+            d1, d2 = (f1 - f0) / h1, (f2 - f1) / h2
+            a = (d2 - d1) / (h1 + h2)
+            b = a * h2 + d2
+            c = f2
+            disc = cmath.sqrt(b * b - 4 * a * c)
+            den = b + disc if abs(b + disc) > abs(b - disc) else b - disc
+            if den == 0:  # division by zero
+                return _res(x2, n, step, f, "failed")
+            x3 = x2 - 2 * c / den
+            n += 1
+            step = abs(x3 - x2)
+            x0, x1, x2 = x1, x2, x3
+            if _bad(x2):
+                return _res(x2, n, step, f, "diverged")
+            if f(x2) == 0 or step < tol:
+                return _res(x2, n, step, f, "converged")
+    except (OverflowError, ValueError, ZeroDivisionError):
+        return _res(x2, n, step, f, "diverged")
+    return _res(x2, n, step, f, "max_iter")
